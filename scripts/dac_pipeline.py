@@ -512,28 +512,34 @@ def main() -> int:
             )
             if need_fresh_ai:
                 print("  [AI] Running adversarial evasion & noisy FP stress-test...")
-                ai_report = run_ai_stress_test(gemini_client, raw_yaml, kql_out, test_cases)
-                ai_cache[rf.stem] = ai_report.model_dump()
-                if idx < len(rule_files):
-                    time.sleep(5)
+                try:
+                    ai_report = run_ai_stress_test(gemini_client, raw_yaml, kql_out, test_cases)
+                    ai_cache[rf.stem] = ai_report.model_dump()
+                    if idx < len(rule_files):
+                        time.sleep(5)
+                except Exception as ai_err:
+                    print(f"  [WARN] Gemini temporarily unavailable ({ai_err}); using cache or skipping AI for {rf.name}")
+                    if rf.stem in ai_cache:
+                        ai_report = RuleStressTestReport.model_validate(ai_cache[rf.stem])
             else:
                 print("  [AI] Rule unchanged — reusing cached AI stress-test logs & re-evaluating live")
                 ai_report = RuleStressTestReport.model_validate(ai_cache[rf.stem])
 
-            for ev in ai_report.evasion_variants:
-                matched = evaluate_sigma_rule(rule_data["detection"], ev.model_dump())
-                ai_evasion_results.append((ev, matched))
-                if not matched:
-                    ai_bypasses += 1
-            for ev in ai_report.noisy_benign_variants:
-                matched = evaluate_sigma_rule(rule_data["detection"], ev.model_dump())
-                ai_benign_results.append((ev, matched))
-                if matched:
-                    ai_fp_hits += 1
-            print(
-                f"  [AI] Robustness: {ai_report.robustness_score}/100 | "
-                f"Live confirmed: {ai_bypasses}/3 evasion bypasses, {ai_fp_hits}/3 FP hits"
-            )
+            if ai_report:
+                for ev in ai_report.evasion_variants:
+                    matched = evaluate_sigma_rule(rule_data["detection"], ev.model_dump())
+                    ai_evasion_results.append((ev, matched))
+                    if not matched:
+                        ai_bypasses += 1
+                for ev in ai_report.noisy_benign_variants:
+                    matched = evaluate_sigma_rule(rule_data["detection"], ev.model_dump())
+                    ai_benign_results.append((ev, matched))
+                    if matched:
+                        ai_fp_hits += 1
+                print(
+                    f"  [AI] Robustness: {ai_report.robustness_score}/100 | "
+                    f"Live confirmed: {ai_bypasses}/3 evasion bypasses, {ai_fp_hits}/3 FP hits"
+                )
 
         results.append({
             "filename": rf.name,
