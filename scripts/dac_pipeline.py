@@ -98,25 +98,23 @@ def format_kql_multiline(kql: str) -> str:
 
 
 def compile_rule_multi_siem(raw_yaml: str, product: str) -> Tuple[str, str]:
-    sigma_rule = SigmaRule.from_yaml(raw_yaml)
-
-    # Microsoft Defender XDR / Sentinel KQL
+    # Parse fresh rule objects so Kusto's pipeline never mutates Splunk's field names
+    kql_rule = SigmaRule.from_yaml(raw_yaml)
     try:
         kusto_backend = KustoBackend(processing_pipeline=microsoft_xdr_pipeline())
-        kql_out = format_kql_multiline(kusto_backend.convert_rule(sigma_rule)[0])
+        kql_out = format_kql_multiline(kusto_backend.convert_rule(kql_rule)[0])
     except Exception:
-        kusto_fallback = KustoBackend()
-        kql_out = format_kql_multiline(kusto_fallback.convert_rule(sigma_rule)[0])
+        kql_out = format_kql_multiline(KustoBackend().convert_rule(SigmaRule.from_yaml(raw_yaml))[0])
 
-    # Splunk SPL
+    spl_rule = SigmaRule.from_yaml(raw_yaml)
     try:
         if (product or "").lower() == "windows":
             splunk_backend = SplunkBackend(processing_pipeline=splunk_windows_pipeline())
         else:
             splunk_backend = SplunkBackend()
-        spl_out = splunk_backend.convert_rule(sigma_rule)[0].strip()
+        spl_out = splunk_backend.convert_rule(spl_rule)[0].strip()
     except Exception:
-        spl_out = SplunkBackend().convert_rule(sigma_rule)[0].strip()
+        spl_out = SplunkBackend().convert_rule(SigmaRule.from_yaml(raw_yaml))[0].strip()
 
     return kql_out, spl_out
 
