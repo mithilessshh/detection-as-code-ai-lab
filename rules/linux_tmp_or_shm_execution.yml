@@ -1,7 +1,7 @@
 title: Suspicious Linux Binary Execution from Temporary or Shared Memory Paths
 id: 6d4e9a1c-7b21-4f83-a910-100000000003
 status: test
-description: Detects Linux binaries executed directly from world-writable staging locations (/tmp, /dev/shm, /var/tmp) while filtering common package managers and compiler build directories.
+description: Detects Linux binaries or script interpreters executing payloads from world-writable or ephemeral locations while filtering package managers, compiler builds, Ansible, and JNA libraries.
 author: Mithilesh Naik
 date: 2026-12-21
 tags:
@@ -18,6 +18,23 @@ detection:
       - '/tmp/'
       - '/dev/shm/'
       - '/var/tmp/'
+      - '/run/user/'
+      - '/dev/mqueue/'
+  selection_interp:
+    Image|endswith:
+      - '/python'
+      - '/python3'
+      - '/perl'
+      - '/bash'
+      - '/sh'
+      - '/ruby'
+  selection_interp_path:
+    CommandLine|contains:
+      - '/tmp/'
+      - '/dev/shm/'
+      - '/var/tmp/'
+      - '/run/user/'
+      - '/dev/mqueue/'
   filter_pkg_managers:
     ParentImage|endswith:
       - '/apt'
@@ -32,7 +49,16 @@ detection:
       - '/tmp/go-build'
       - '/tmp/pip-build'
       - '/tmp/pytest-'
-  condition: selection_exec_dir and not 1 of filter_*
+  filter_ansible:
+    CommandLine|contains:
+      - '/.ansible-tmp-'
+  filter_jna:
+    Image|contains:
+      - '/tmp/jna-'
+    Image|endswith:
+      - '.so'
+  condition: (selection_exec_dir or (selection_interp and selection_interp_path)) and not 1 of filter_*
 falsepositives:
   - Custom deployment scripts or CI/CD runners extracting temporary executables into /tmp
+  - Maintenance scripts executing directly out of /dev/shm
 level: medium
