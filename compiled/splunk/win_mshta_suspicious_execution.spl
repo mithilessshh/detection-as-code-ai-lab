@@ -1,0 +1,1 @@
+FolderPath="*\\mshta.exe" ProcessCommandLine IN ("*http://*", "*https://*", "*javascript:*", "*vbscript:*", "*.hta*") NOT (ProcessCommandLine IN ("*C:\\Windows\\System32\\*", "*C:\\Program Files\\*"))

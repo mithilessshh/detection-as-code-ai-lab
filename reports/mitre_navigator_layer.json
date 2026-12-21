@@ -1,0 +1,62 @@
+{
+  "name": "Detection-as-Code AI Lab Coverage",
+  "versions": {
+    "attack": "16",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Auto-generated from 3 validated Sigma rules on 2026-12-21",
+  "sorting": 0,
+  "techniques": [
+    {
+      "techniqueID": "T1036.005",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious Linux Binary Execution from Temporary or Shared Memory Paths",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.001",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious PowerShell Encoded or Download Cradle Execution",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1059.004",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious Linux Binary Execution from Temporary or Shared Memory Paths",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1105",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious PowerShell Encoded or Download Cradle Execution",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1218.005",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious MSHTA Remote Payload or Scriptlet Execution",
+      "enabled": true
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#E3F2FD",
+      "#0D47A1"
+    ],
+    "minValue": 0,
+    "maxValue": 3
+  },
+  "legendItems": [
+    {
+      "label": "Covered by Tested Sigma Rule (KQL + SPL)",
+      "color": "#1E88E5"
+    }
+  ]
+}

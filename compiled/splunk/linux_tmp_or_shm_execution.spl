@@ -1,0 +1,1 @@
+FolderPath IN ("/tmp/*", "/dev/shm/*", "/var/tmp/*") NOT (InitiatingProcessFolderPath IN ("*/apt", "*/apt-get", "*/dpkg", "*/yum", "*/dnf", "*/pip", "*/pip3") OR FolderPath IN ("*/tmp/go-build*", "*/tmp/pip-build*", "*/tmp/pytest-*"))

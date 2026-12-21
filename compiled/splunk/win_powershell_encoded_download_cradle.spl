@@ -1,0 +1,1 @@
+FolderPath IN ("*\\powershell.exe", "*\\pwsh.exe") ProcessCommandLine IN ("*Invoke-Expression*", "*IEX *", "*DownloadString*", "*DownloadFile*", "*FromBase64String*", "*-EncodedCommand*", "*-enc *") NOT (InitiatingProcessFolderPath IN ("*\\IntuneManagementExtension.exe", "*\\CcmExec.exe"))
