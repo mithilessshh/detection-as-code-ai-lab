@@ -1,7 +1,7 @@
 title: Suspicious MSHTA Remote Payload or Scriptlet Execution
 id: 6d4e9a1c-7b21-4f83-a910-100000000002
 status: test
-description: Detects mshta.exe executing remote URLs, inline JavaScript/VBScript, or HTA files outside standard Windows system directories.
+description: Detects mshta.exe executing remote URLs, UNC/WebDAV paths, inline scriptlets (including URL-encoded variants), or untrusted HTA files.
 author: Mithilesh Naik
 date: 2026-12-21
 tags:
@@ -20,12 +20,21 @@ detection:
       - 'https://'
       - 'javascript:'
       - 'vbscript:'
+      - 'javascr%'
+      - 'vbscr%'
+      - 'GetObject('
+      - 'script:'
       - '.hta'
-  filter_system_paths:
+      - '\\'
+  filter_trusted_program_files:
     CommandLine|contains:
-      - 'C:\Windows\System32\'
       - 'C:\Program Files\'
-  condition: selection_img and selection_args and not filter_system_paths
+      - 'C:\Program Files (x86)\'
+    ParentImage|endswith:
+      - '\msiexec.exe'
+      - '\TrustedInstaller.exe'
+  condition: selection_img and selection_args and not filter_trusted_program_files
 falsepositives:
-  - Legacy enterprise vendor installers running local HTA utilities from custom directories
+  - Legacy enterprise vendor installers running local HTA utilities outside Program Files
+  - Internal web utilities launched via intranet HTTP URLs
 level: high
