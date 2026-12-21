@@ -220,7 +220,7 @@ def evaluate_sigma_rule(detection: dict, event: Dict[str, Any]) -> bool:
         return "(" + joiner.join(matched_names) + ")"
 
     expanded = re.sub(
-        r"\b(1|all)\s+of\s+([A-Za-z0-9_*]+)\b",
+        r"\b(1|all)\s+of\s+([A-Za-z0-9_*]+)(?!\w)",
         _expand_quantifier,
         condition,
         flags=re.IGNORECASE,
