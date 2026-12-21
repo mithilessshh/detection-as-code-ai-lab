@@ -384,7 +384,7 @@ def write_coverage_and_stress_reports(results: List[dict]) -> None:
         ])
         for ev, matched in r["ai_evasion_results"]:
             verdict = "CAUGHT" if matched else "**BYPASSED (FN Risk)**"
-            cmd = (ev.CommandLine or ev.Image).replace("|", "/")[:110]
+            cmd = f"Image: {ev.Image} ; Cmd: {ev.CommandLine}".replace("|", "/")[:140]
             st_lines.append(f"| {ev.scenario} | `{cmd}` | {verdict} | {ev.rationale.replace('|', '/')} |")
 
         st_lines.extend([
@@ -395,7 +395,7 @@ def write_coverage_and_stress_reports(results: List[dict]) -> None:
         ])
         for ev, matched in r["ai_benign_results"]:
             verdict = "**FALSE POSITIVE HIT**" if matched else "CLEAN (No Alert)"
-            cmd = (ev.CommandLine or ev.Image).replace("|", "/")[:110]
+            cmd = f"Image: {ev.Image} ; Cmd: {ev.CommandLine}".replace("|", "/")[:140]
             st_lines.append(f"| {ev.scenario} | `{cmd}` | {verdict} | {ev.rationale.replace('|', '/')} |")
 
         st_lines.append("")
