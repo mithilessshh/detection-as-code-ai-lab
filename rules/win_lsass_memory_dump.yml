@@ -1,0 +1,44 @@
+title: Suspicious LSASS Memory Dump Attempt via Command Line
+id: 6d4e9a1c-7b21-4f83-a910-100000000004
+status: test
+description: Detects command-line attempts to dump LSASS process memory using ProcDump, comsvcs.dll MiniDump (including ordinal #24), or Windows utility wrappers targeting lsass.exe.
+author: Mithilesh Naik
+date: 2026-12-21
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_procdump:
+    CommandLine|contains|all:
+      - 'lsass'
+      - '-ma '
+  selection_comsvcs_rundll:
+    Image|endswith:
+      - '\rundll32.exe'
+    CommandLine|contains:
+      - 'comsvcs'
+  selection_comsvcs_method:
+    CommandLine|contains:
+      - 'MiniDump'
+      - '#24'
+  selection_lsass_dump_tools:
+    CommandLine|contains|all:
+      - 'lsass'
+      - 'MiniDump'
+  selection_createdump:
+    Image|endswith:
+      - '\createdump.exe'
+    CommandLine|contains:
+      - 'lsass'
+  filter_procdump_benign_wer:
+    ParentImage|endswith:
+      - '\WerFault.exe'
+      - '\WerFaultSecure.exe'
+  condition: (selection_procdump or (selection_comsvcs_rundll and selection_comsvcs_method) or selection_lsass_dump_tools or selection_createdump) and not filter_procdump_benign_wer
+falsepositives:
+  - Authorized incident response or memory forensics collections using Sysinternals ProcDump
+  - Automated crash dump tooling triggered during approved troubleshooting
+level: critical
