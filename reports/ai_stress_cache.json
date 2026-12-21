@@ -242,5 +242,66 @@
       "Correlate process creation with downstream behavioral anomalies, such as unexpected network connections initiated by powershell.exe or process creation of cmd.exe/rundll32.exe from PowerShell."
     ],
     "blind_spot_summary": "The rule suffers from blind spots against obfuscated execution flags that utilize character insertion (like backticks) or command-line concatenation, as well as indirect payload retrieval via reflection or local staging files. Additionally, lack of comprehensive parent process filtering for third-party IT tools creates false positive risks."
+  },
+  "win_persistence_runkey_schtask": {
+    "robustness_score": 55,
+    "evasion_variants": [
+      {
+        "scenario": "Using short 8.3 path notation for user-writable directories to bypass literal string matching",
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "CommandLine": "reg.exe add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v Payload /t REG_SZ /d \"C:\\PROGRA~1\\..\\Users\\Public\\payload.exe\" /f",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\compromised.user",
+        "rationale": "By utilizing 8.3 short paths or directory traversal patterns, the exact string match for '\\Users\\Public\\' or '\\ProgramData\\' fails while still executing from the target location."
+      },
+      {
+        "scenario": "Executing schtasks via PowerShell cmdlet or WMI to avoid spawning schtasks.exe directly",
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -Command \"Register-ScheduledTask -TaskName 'Updater' -Action (New-ScheduledTaskAction -Execute 'C:\\Users\\Public\\payload.exe') -Trigger (New-ScheduledTaskTrigger -AtLogon)\"",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\compromised.user",
+        "rationale": "The rule strictly requires Image to end with schtasks.exe or reg.exe; invoking task creation through native PowerShell cmdlets or WMI objects completely bypasses the image-based detection logic."
+      },
+      {
+        "scenario": "Using environment variable concatenation and alternate flags for schtasks creation",
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks /create /RU \"SYSTEM\" /TN \"Persistence\" /TR \"c:^\\Users^\\Public^\\malware.exe\" /SC ONSTART",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\admin",
+        "rationale": "The rule checks for specific creation flags like '/create' or '-create' and exact path tokens, but utilizing caret escaping or alternate switch syntaxes can evade naive substring checks on command lines."
+      }
+    ],
+    "noisy_benign_variants": [
+      {
+        "scenario": "Legitimate enterprise software installer executed manually via Command Prompt writing to ProgramData",
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "CommandLine": "reg.exe add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\" /v \"VendorApp\" /t REG_SZ /d \"C:\\ProgramData\\Vendor\\Service.exe\" /f",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\it.admin",
+        "rationale": "Manual admin installations or non-msiexec based software deployment scripts frequently register Run keys pointing to ProgramData, causing false positives as the parent process is cmd.exe rather than msiexec."
+      },
+      {
+        "scenario": "Developer local testing script configuring a scheduled task pointing to a script in Downloads",
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /create /tn \"LocalDevBuild\" /tr \"C:\\Users\\dev.user\\Downloads\\test_runner.bat\" /sc hourly",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\dev.user",
+        "rationale": "Developers routinely test automation scripts directly from their Downloads or AppData folders, triggering high-severity alerts for local scheduled task creation."
+      },
+      {
+        "scenario": "Enterprise management tool or third-party patch agent running custom update actions in AppData",
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "CommandLine": "reg.exe add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v \"CorpHelper\" /t REG_SZ /d \"C:\\Users\\jdoe\\AppData\\Local\\Corp\\helper.exe\" /f",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\jdoe",
+        "rationale": "Many user-space corporate updaters and custom line-of-business helper applications launched via standard command shells register HKCU run keys pointing to AppData."
+      }
+    ],
+    "tuning_recommendations": [
+      "Expand the parent process filter list to include known legitimate administrative shells and script interpreters (e.g., powershell.exe, wscript.exe, cscript.exe) when accompanied by signed publisher metadata.",
+      "Incorporate specific registry path scoping for HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run and HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run to reduce broad command-line false positives.",
+      "Implement executable signature validation (checking for verified Microsoft or trusted vendor certificates) as an exception filter for processes interacting with user-writable run keys."
+    ],
+    "blind_spot_summary": "The detection rule has a significant blind spot regarding alternative administrative interfaces like PowerShell cmdlets, WMI classes, and direct registry API manipulation (such as native .NET or Python scripts) which bypass process creation telemetry for reg.exe and schtasks.exe entirely. Additionally, reliance on static path substrings leaves the rule vulnerable to 8.3 short-name obfuscation and directory traversal techniques."
   }
 }

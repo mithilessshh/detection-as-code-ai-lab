@@ -1,6 +1,6 @@
 # AI Red-Team & False-Positive Stress-Test Report
 
-*Generated: **2026-12-21 14:33 UTC** | Model: `gemini-3.5-flash-lite` | Every AI-generated synthetic log below is executed live against the Sigma rule evaluator.*
+*Generated: **2026-12-21 14:46 UTC** | Model: `gemini-3.5-flash-lite` | Every AI-generated synthetic log below is executed live against the Sigma rule evaluator.*
 
 ---
 ## Suspicious Linux Binary Execution from Temporary or Shared Memory Paths (`linux_tmp_or_shm_execution.yml`)
@@ -124,7 +124,7 @@ DeviceProcessEvents
 ```spl
 Image="*\\mshta.exe" CommandLine IN ("*http://*", "*https://*", "*javascript:*", "*vbscript:*", "*javascr%*", "*vbscr%*", "*GetObject(*", "*script:*", "*.hta*", "*\\*") NOT (CommandLine IN ("*C:\\Program Files\\*", "*C:\\Program Files (x86)\\*") ParentImage IN ("*\\msiexec.exe", "*\\TrustedInstaller.exe"))
 ```
-*AI Stress-Test skipped (GEMINI_API_KEY not configured).*
+*AI Stress-Test temporarily skipped (API unavailable or key not configured).*
 
 ---
 ## Suspicious Persistence via Run Key or Scheduled Task in User-Writable Path (`win_persistence_runkey_schtask.yml`)
@@ -140,7 +140,27 @@ DeviceProcessEvents
 ```spl
 (Image="*\\reg.exe" CommandLine="*add*" CommandLine="*\\CurrentVersion\\Run*") OR (Image="*\\schtasks.exe" CommandLine IN ("*/create*", "*-create*")) CommandLine IN ("*\\AppData\\*", "*\\Users\\Public\\*", "*\\Windows\\Temp\\*", "*\\ProgramData\\*", "*\\Downloads\\*", "*%TEMP%*", "*%APPDATA%*") NOT (ParentImage IN ("*\\IntuneManagementExtension.exe", "*\\CcmExec.exe", "*\\msiexec.exe"))
 ```
-*AI Stress-Test skipped (GEMINI_API_KEY not configured).*
+### AI Stress-Test Scorecard: **55/100**
+> **Blind-Spot Summary:** The detection rule has a significant blind spot regarding alternative administrative interfaces like PowerShell cmdlets, WMI classes, and direct registry API manipulation (such as native .NET or Python scripts) which bypass process creation telemetry for reg.exe and schtasks.exe entirely. Additionally, reliance on static path substrings leaves the rule vulnerable to 8.3 short-name obfuscation and directory traversal techniques.
+
+#### 1. Adversarial Evasion Tests (Live Execution)
+| Scenario | CommandLine / Image | Evaluator Result | Rationale |
+| :--- | :--- | :--- | :--- |
+| Using short 8.3 path notation for user-writable directories to bypass literal string matching | `Image: C:\Windows\System32\reg.exe ; Cmd: reg.exe add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v Payload /t REG_SZ /d "C:\PROGR` | CAUGHT | By utilizing 8.3 short paths or directory traversal patterns, the exact string match for '\Users\Public\' or '\ProgramData\' fails while still executing from the target location. |
+| Executing schtasks via PowerShell cmdlet or WMI to avoid spawning schtasks.exe directly | `Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe ; Cmd: powershell.exe -Command "Register-ScheduledTask -TaskName 'Updater' ` | **BYPASSED (FN Risk)** | The rule strictly requires Image to end with schtasks.exe or reg.exe; invoking task creation through native PowerShell cmdlets or WMI objects completely bypasses the image-based detection logic. |
+| Using environment variable concatenation and alternate flags for schtasks creation | `Image: C:\Windows\System32\schtasks.exe ; Cmd: schtasks /create /RU "SYSTEM" /TN "Persistence" /TR "c:^\Users^\Public^\malware.exe" /SC ONST` | **BYPASSED (FN Risk)** | The rule checks for specific creation flags like '/create' or '-create' and exact path tokens, but utilizing caret escaping or alternate switch syntaxes can evade naive substring checks on command lines. |
+
+#### 2. Noisy Enterprise Benign Tests (Live Execution)
+| Scenario | CommandLine / Image | Evaluator Result | Rationale |
+| :--- | :--- | :--- | :--- |
+| Legitimate enterprise software installer executed manually via Command Prompt writing to ProgramData | `Image: C:\Windows\System32\reg.exe ; Cmd: reg.exe add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" /v "VendorApp" /t REG_SZ /d "C:\P` | **FALSE POSITIVE HIT** | Manual admin installations or non-msiexec based software deployment scripts frequently register Run keys pointing to ProgramData, causing false positives as the parent process is cmd.exe rather than msiexec. |
+| Developer local testing script configuring a scheduled task pointing to a script in Downloads | `Image: C:\Windows\System32\schtasks.exe ; Cmd: schtasks.exe /create /tn "LocalDevBuild" /tr "C:\Users\dev.user\Downloads\test_runner.bat" /s` | **FALSE POSITIVE HIT** | Developers routinely test automation scripts directly from their Downloads or AppData folders, triggering high-severity alerts for local scheduled task creation. |
+| Enterprise management tool or third-party patch agent running custom update actions in AppData | `Image: C:\Windows\System32\reg.exe ; Cmd: reg.exe add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "CorpHelper" /t REG_SZ /d "C:\` | **FALSE POSITIVE HIT** | Many user-space corporate updaters and custom line-of-business helper applications launched via standard command shells register HKCU run keys pointing to AppData. |
+
+#### 3. Concrete Tuning & Hardening Recommendations
+- Expand the parent process filter list to include known legitimate administrative shells and script interpreters (e.g., powershell.exe, wscript.exe, cscript.exe) when accompanied by signed publisher metadata.
+- Incorporate specific registry path scoping for HKCU\Software\Microsoft\Windows\CurrentVersion\Run and HKLM\Software\Microsoft\Windows\CurrentVersion\Run to reduce broad command-line false positives.
+- Implement executable signature validation (checking for verified Microsoft or trusted vendor certificates) as an exception filter for processes interacting with user-writable run keys.
 
 ---
 ## Suspicious PowerShell Encoded or Download Cradle Execution (`win_powershell_encoded_download_cradle.yml`)
