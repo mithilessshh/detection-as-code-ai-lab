@@ -6,14 +6,28 @@
     "layer": "4.5"
   },
   "domain": "enterprise-attack",
-  "description": "Auto-generated from 3 validated Sigma rules on 2026-12-21",
+  "description": "Auto-generated from 6 validated Sigma rules on 2026-12-21",
   "sorting": 0,
   "techniques": [
+    {
+      "techniqueID": "T1003.001",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious LSASS Memory Dump Attempt via Command Line",
+      "enabled": true
+    },
     {
       "techniqueID": "T1036.005",
       "score": 1,
       "color": "#1E88E5",
       "comment": "Covered by: Suspicious Linux Binary Execution from Temporary or Shared Memory Paths",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1053.005",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious Persistence via Run Key or Scheduled Task in User-Writable Path",
       "enabled": true
     },
     {
@@ -31,6 +45,13 @@
       "enabled": true
     },
     {
+      "techniqueID": "T1070.001",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Microsoft Defender Tampering or Windows Event Log Clearing",
+      "enabled": true
+    },
+    {
       "techniqueID": "T1105",
       "score": 1,
       "color": "#1E88E5",
@@ -42,6 +63,20 @@
       "score": 1,
       "color": "#1E88E5",
       "comment": "Covered by: Suspicious MSHTA Remote Payload or Scriptlet Execution",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1547.001",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Suspicious Persistence via Run Key or Scheduled Task in User-Writable Path",
+      "enabled": true
+    },
+    {
+      "techniqueID": "T1562.001",
+      "score": 1,
+      "color": "#1E88E5",
+      "comment": "Covered by: Microsoft Defender Tampering or Windows Event Log Clearing",
       "enabled": true
     }
   ],

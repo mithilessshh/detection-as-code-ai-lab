@@ -1,0 +1,1 @@
+(CommandLine="*lsass*" CommandLine="*-ma *") OR (Image="*\\rundll32.exe" CommandLine="*comsvcs*" CommandLine IN ("*MiniDump*", "*#24*")) OR (CommandLine="*lsass*" CommandLine="*MiniDump*") OR (Image="*\\createdump.exe" CommandLine="*lsass*") NOT (ParentImage IN ("*\\WerFault.exe", "*\\WerFaultSecure.exe"))

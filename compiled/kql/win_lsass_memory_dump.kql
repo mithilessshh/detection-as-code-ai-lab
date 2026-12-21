@@ -1,0 +1,2 @@
+DeviceProcessEvents
+| where ((ProcessCommandLine contains "lsass" and ProcessCommandLine contains "-ma ") or ((FolderPath endswith "\\rundll32.exe" and ProcessCommandLine contains "comsvcs") and (ProcessCommandLine contains "MiniDump" or ProcessCommandLine contains "#24")) or (ProcessCommandLine contains "lsass" and ProcessCommandLine contains "MiniDump") or (FolderPath endswith "\\createdump.exe" and ProcessCommandLine contains "lsass")) and (not((InitiatingProcessFolderPath endswith "\\WerFault.exe" or InitiatingProcessFolderPath endswith "\\WerFaultSecure.exe")))
