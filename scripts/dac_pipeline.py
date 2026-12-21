@@ -389,7 +389,7 @@ def write_coverage_and_stress_reports(results: List[dict]) -> None:
 
         ai_rep: RuleStressTestReport | None = r.get("ai_report")
         if not ai_rep:
-            st_lines.append("*AI Stress-Test skipped (GEMINI_API_KEY not configured).*")
+            st_lines.append("*AI Stress-Test temporarily skipped (API unavailable or key not configured).*")
             st_lines.append("")
             continue
 
