@@ -1,0 +1,61 @@
+name: Detection-as-Code CI & AI Stress-Test
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'rules/**'
+      - 'tests/**'
+      - 'scripts/**'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  validate-compile-stress-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install DaC & pySigma dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate, Transpile (KQL+SPL), Unit Test & AI Stress-Test
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/dac_pipeline.py
+
+      - name: Commit compiled queries, coverage & stress-test report (main branch)
+        if: github.event_name != 'pull_request'
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add compiled/ reports/ COVERAGE.md
+          git diff --staged --quiet || git commit -m "Update compiled KQL/SPL, MITRE coverage & AI stress-test [skip ci]"
+          git push
+
+      - name: Post AI Stress-Test Review on Pull Request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (fs.existsSync('reports/stress_test_report.md')) {
+              const body = fs.readFileSync('reports/stress_test_report.md', 'utf8');
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: body.slice(0, 60000)
+              });
+            }
