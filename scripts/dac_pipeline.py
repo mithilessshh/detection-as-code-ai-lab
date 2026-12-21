@@ -5,6 +5,7 @@ import fnmatch
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import uuid
@@ -27,6 +28,7 @@ COMPILED_KQL_DIR = Path("compiled/kql")
 COMPILED_SPL_DIR = Path("compiled/splunk")
 REPORTS_DIR = Path("reports")
 COVERAGE_MD_PATH = Path("COVERAGE.md")
+AI_CACHE_PATH = REPORTS_DIR / "ai_stress_cache.json"
 MODEL_NAME = "gemini-3.5-flash-lite"
 FENCE = "`" * 3
 
@@ -227,6 +229,23 @@ def evaluate_sigma_rule(detection: dict, event: Dict[str, Any]) -> bool:
 
 
 # ---------------- 4. AI RED-TEAM & FALSE-POSITIVE STRESS-TESTER ----------------
+
+def get_changed_rule_names() -> set[str] | None:
+    """Return changed .yml filenames in rules/ via git diff, or None to audit all."""
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
+    if event == "workflow_dispatch":
+        return None
+    base_ref = os.environ.get("GITHUB_BASE_REF", "")
+    if event == "pull_request" and base_ref:
+        cmd = ["git", "diff", "--name-only", f"origin/{base_ref}...HEAD", "--", "rules/"]
+    else:
+        cmd = ["git", "diff", "--name-only", "HEAD~1", "HEAD", "--", "rules/"]
+    try:
+        out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+        return {Path(line.strip()).name for line in out.splitlines() if line.strip().endswith(".yml")}
+    except Exception:
+        return None
+
 
 def run_ai_stress_test(
     client: genai.Client,
@@ -429,6 +448,16 @@ def main() -> int:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     gemini_client = genai.Client(api_key=api_key) if api_key else None
 
+    ai_cache: Dict[str, dict] = {}
+    if AI_CACHE_PATH.exists():
+        try:
+            ai_cache = json.loads(AI_CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            ai_cache = {}
+    changed_rules = get_changed_rule_names()
+    if changed_rules is not None:
+        print(f"[INFO] Changed rules detected for AI stress-test: {sorted(changed_rules) or 'none'}")
+
     ci_failed = False
     results = []
 
@@ -476,8 +505,21 @@ def main() -> int:
         ai_fp_hits = 0
 
         if gemini_client:
-            print("  [AI] Running adversarial evasion & noisy FP stress-test...")
-            ai_report = run_ai_stress_test(gemini_client, raw_yaml, kql_out, test_cases)
+            need_fresh_ai = (
+                changed_rules is None
+                or rf.name in changed_rules
+                or rf.stem not in ai_cache
+            )
+            if need_fresh_ai:
+                print("  [AI] Running adversarial evasion & noisy FP stress-test...")
+                ai_report = run_ai_stress_test(gemini_client, raw_yaml, kql_out, test_cases)
+                ai_cache[rf.stem] = ai_report.model_dump()
+                if idx < len(rule_files):
+                    time.sleep(5)
+            else:
+                print("  [AI] Rule unchanged — reusing cached AI stress-test logs & re-evaluating live")
+                ai_report = RuleStressTestReport.model_validate(ai_cache[rf.stem])
+
             for ev in ai_report.evasion_variants:
                 matched = evaluate_sigma_rule(rule_data["detection"], ev.model_dump())
                 ai_evasion_results.append((ev, matched))
@@ -492,8 +534,6 @@ def main() -> int:
                 f"  [AI] Robustness: {ai_report.robustness_score}/100 | "
                 f"Live confirmed: {ai_bypasses}/3 evasion bypasses, {ai_fp_hits}/3 FP hits"
             )
-            if idx < len(rule_files):
-                time.sleep(3)
 
         results.append({
             "filename": rf.name,
@@ -512,6 +552,9 @@ def main() -> int:
             "ai_bypasses": ai_bypasses,
             "ai_fp_hits": ai_fp_hits,
         })
+
+    if gemini_client and ai_cache:
+        AI_CACHE_PATH.write_text(json.dumps(ai_cache, indent=2), encoding="utf-8")
 
     if results:
         write_mitre_navigator_layer(results, REPORTS_DIR / "mitre_navigator_layer.json")
