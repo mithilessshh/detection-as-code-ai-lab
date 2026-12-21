@@ -1,1 +1,1 @@
-FolderPath="*\\mshta.exe" ProcessCommandLine IN ("*http://*", "*https://*", "*javascript:*", "*vbscript:*", "*.hta*") NOT (ProcessCommandLine IN ("*C:\\Windows\\System32\\*", "*C:\\Program Files\\*"))
+Image="*\\mshta.exe" CommandLine IN ("*http://*", "*https://*", "*javascript:*", "*vbscript:*", "*javascr%*", "*vbscr%*", "*GetObject(*", "*script:*", "*.hta*", "*\\*") NOT (CommandLine IN ("*C:\\Program Files\\*", "*C:\\Program Files (x86)\\*") ParentImage IN ("*\\msiexec.exe", "*\\TrustedInstaller.exe"))
