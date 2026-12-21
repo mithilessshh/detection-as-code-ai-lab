@@ -204,5 +204,191 @@
         "User": "ansible"
       }
     }
+  ],
+  "win_lsass_memory_dump": [
+    {
+      "name": "TP: ProcDump full memory dump targeting lsass.exe",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Temp\\procdump64.exe",
+        "CommandLine": "procdump64.exe -accepteula -ma lsass.exe C:\\Temp\\lsass.dmp",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\admin.ops"
+      }
+    },
+    {
+      "name": "TP: rundll32 invoking comsvcs.dll MiniDump",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\rundll32.exe",
+        "CommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 684 C:\\Windows\\Temp\\debug.dmp full",
+        "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    },
+    {
+      "name": "TP: rundll32 invoking comsvcs.dll via ordinal #24",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\rundll32.exe",
+        "CommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll,#24 684 C:\\ProgramData\\out.bin full",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\svc.backup"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: ProcDump collecting IIS w3wp.exe worker dump",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Tools\\Sysinternals\\procdump.exe",
+        "CommandLine": "procdump.exe -accepteula -ma w3wp.exe C:\\Dumps\\iis_crash.dmp",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\web.admin"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: PowerShell referencing lsass with -Max parameter",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -c \"Get-Process lsass | Select-Object -First 1 -Max 1\"",
+        "ParentImage": "C:\\Windows\\explorer.exe",
+        "User": "CORP\\sec.analyst"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Automated WerFaultSecure crash handler",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Tools\\Sysinternals\\procdump64.exe",
+        "CommandLine": "procdump64.exe -ma lsass.exe C:\\WER\\lsass.dmp",
+        "ParentImage": "C:\\Windows\\System32\\WerFaultSecure.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    }
+  ],
+  "win_persistence_runkey_schtask": [
+    {
+      "name": "TP: Registry Run key pointing to payload in Users\\Public",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "CommandLine": "reg.exe add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v Updater /t REG_SZ /d \"C:\\Users\\Public\\update.exe\" /f",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\finance.user"
+      }
+    },
+    {
+      "name": "TP: Registry RunOnce key pointing to payload in %TEMP%",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "CommandLine": "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce /v InitSvc /d \"%TEMP%\\stage.exe\" /f",
+        "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    },
+    {
+      "name": "TP: Scheduled Task created referencing script in AppData",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /create /tn \"HealthSync\" /tr \"C:\\Users\\jdoe\\AppData\\Roaming\\sync.vbs\" /sc onlogon /f",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\jdoe"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Scheduled Task pointing to binary in Program Files",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /create /tn \"CorpBackup\" /tr \"\\\"C:\\Program Files\\CorpBackup\\agent.exe\\\" --run\" /sc daily",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\svc.backup"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Scheduled Task query listing tasks",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\schtasks.exe",
+        "CommandLine": "schtasks.exe /query /fo TABLE /v",
+        "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "User": "CORP\\it.admin"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Legitimate msiexec writing Run key to ProgramData",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\reg.exe",
+        "CommandLine": "reg.exe add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run /v VendorTray /d \"C:\\ProgramData\\Vendor\\tray.exe\" /f",
+        "ParentImage": "C:\\Windows\\System32\\msiexec.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    }
+  ],
+  "win_defense_evasion_defender_wevtutil": [
+    {
+      "name": "TP: PowerShell disabling Defender real-time monitoring",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -nop -c \"Set-MpPreference -DisableRealtimeMonitoring $true\"",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    },
+    {
+      "name": "TP: wevtutil clearing Windows Security event log",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Windows\\System32\\wevtutil.exe",
+        "CommandLine": "wevtutil.exe cl Security",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\compromised.admin"
+      }
+    },
+    {
+      "name": "TP: PowerShell Clear-EventLog wiping System and Application logs",
+      "expected_match": true,
+      "event": {
+        "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+        "CommandLine": "pwsh.exe -c \"Clear-EventLog -LogName Application, System\"",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Security audit reading Defender status via Get-MpPreference",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -c \"Get-MpPreference | Select-Object DisableRealtimeMonitoring\"",
+        "ParentImage": "C:\\Windows\\explorer.exe",
+        "User": "CORP\\sec.auditor"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Admin querying Security events via wevtutil qe",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\wevtutil.exe",
+        "CommandLine": "wevtutil.exe qe Security /c:20 /f:text",
+        "ParentImage": "C:\\Windows\\System32\\cmd.exe",
+        "User": "CORP\\soc.analyst"
+      }
+    },
+    {
+      "name": "FP/BP Near-Miss: Legitimate Intune policy applying Defender build exclusion",
+      "expected_match": false,
+      "event": {
+        "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "CommandLine": "powershell.exe -c \"Add-MpPreference -ExclusionPath 'C:\\BuildAgent\\work'\"",
+        "ParentImage": "C:\\Program Files (x86)\\Microsoft Intune Management Extension\\IntuneManagementExtension.exe",
+        "User": "NT AUTHORITY\\SYSTEM"
+      }
+    }
   ]
 }
